@@ -1,0 +1,169 @@
+{
+  "project_name": "Prompt Store",
+  "identity": {
+    "persona": "E1 - The Anti-AI Designer",
+    "core_philosophy": "Fusion over Imitation. Emotion First. Tactical Minimalism.",
+    "aesthetic": "Stripe x Apple Dark Mode. Premium, Local-first, High-Density."
+  },
+  "theme": {
+    "default": "dark",
+    "toggle_strategy": "class",
+    "colors": {
+      "dark": {
+        "background": "#050505",
+        "surface": "#0A0A0A",
+        "surface_highlight": "#121212",
+        "border": "rgba(255, 255, 255, 0.08)",
+        "border_strong": "rgba(255, 255, 255, 0.15)",
+        "text_primary": "#EDEDED",
+        "text_secondary": "#A1A1AA",
+        "text_tertiary": "#52525B",
+        "primary": "#EDEDED",
+        "primary_foreground": "#000000",
+        "accent": "#3B82F6",
+        "destructive": "#EF4444",
+        "success": "#22C55E"
+      },
+      "light": {
+        "background": "#FFFFFF",
+        "surface": "#F9FAFB",
+        "surface_highlight": "#F3F4F6",
+        "border": "rgba(0, 0, 0, 0.08)",
+        "border_strong": "rgba(0, 0, 0, 0.15)",
+        "text_primary": "#18181B",
+        "text_secondary": "#71717A",
+        "text_tertiary": "#A1A1AA",
+        "primary": "#18181B",
+        "primary_foreground": "#FFFFFF",
+        "accent": "#2563EB",
+        "destructive": "#DC2626",
+        "success": "#16A34A"
+      }
+    }
+  },
+  "typography": {
+    "font_family_headings": "Outfit, sans-serif",
+    "font_family_body": "Inter, sans-serif",
+    "font_family_code": "JetBrains Mono, monospace",
+    "import_url": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&display=swap",
+    "rules": {
+      "headings": "tracking-tight font-semibold",
+      "body": "tracking-normal",
+      "overline": "uppercase tracking-[0.2em] text-xs font-semibold",
+      "code": "font-mono text-sm"
+    }
+  },
+  "layout_system": {
+    "sidebar_width": "260px",
+    "header_height": "64px",
+    "container_padding": "p-6 md:p-8 lg:p-10",
+    "spacing_scale": {
+      "xs": "0.25rem",
+      "sm": "0.5rem",
+      "md": "1rem",
+      "lg": "1.5rem",
+      "xl": "2rem",
+      "2xl": "3rem"
+    },
+    "border_radius": {
+      "sm": "0.375rem",
+      "md": "0.5rem",
+      "lg": "0.75rem",
+      "full": "9999px"
+    }
+  },
+  "components": {
+    "ui_primitives_path": "/app/frontend/src/components/ui",
+    "custom_instructions": {
+      "Button": {
+        "styles": "rounded-md font-medium transition-all active:scale-95",
+        "variants": {
+          "default": "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm",
+          "ghost": "hover:bg-accent/10 hover:text-accent",
+          "outline": "border border-input bg-background hover:bg-accent hover:text-accent-foreground"
+        }
+      },
+      "Card": {
+        "styles": "bg-card text-card-foreground rounded-lg border shadow-sm transition-all hover:shadow-md"
+      },
+      "Input": {
+        "styles": "h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+      },
+      "Sidebar": {
+        "styles": "h-screen border-r bg-background/95 backdrop-blur-md sticky top-0 flex flex-col"
+      },
+      "PromptCard": {
+        "styles": "group relative flex flex-col justify-between space-y-4 rounded-xl border bg-card p-6 shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg hover:border-primary/20 cursor-pointer overflow-hidden",
+        "elements": {
+          "title": "font-heading text-lg font-semibold tracking-tight",
+          "content_preview": "font-mono text-sm text-muted-foreground line-clamp-3 bg-muted/30 p-2 rounded-md",
+          "tags": "flex flex-wrap gap-2 mt-2",
+          "actions": "absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2"
+        }
+      }
+    }
+  },
+  "visual_enhancers": {
+    "glassmorphism": "backdrop-blur-xl bg-background/80 border-b",
+    "shadows": {
+      "subtle": "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+      "medium": "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
+      "glow": "0 0 15px rgba(59, 130, 246, 0.15)"
+    },
+    "gradients": {
+      "subtle_dark": "linear-gradient(to bottom right, #1a1a1a, #0a0a0a)",
+      "active_item": "linear-gradient(to right, rgba(255,255,255,0.05), transparent)"
+    },
+    "animations": {
+      "hover_lift": "transition-transform duration-200 ease-out hover:-translate-y-0.5",
+      "fade_in": "animate-in fade-in zoom-in-95 duration-200"
+    }
+  },
+  "accessibility": {
+    "contrast_ratio": "Ensure 4.5:1 for text",
+    "focus_states": "Visible ring-2 ring-primary/50 ring-offset-2 ring-offset-background",
+    "reduced_motion": "Respect prefers-reduced-motion"
+  },
+  "assets": {
+    "icons": "lucide-react",
+    "illustration_style": "Minimal abstract shapes or 3D glass objects if needed (Spline/R3F)",
+    "logo_placeholder": "Text-based 'Prompt Store' in Outfit font, weight 700"
+  },
+  "functionality_specs": {
+    "search": "Cmd+K command palette interface using `cmdk` or Shadcn Command",
+    "keyboard_shortcuts": {
+      "new_prompt": "c",
+      "search": "cmd+k",
+      "toggle_theme": "cmd+shift+l",
+      "save": "cmd+s"
+    },
+    "export_formats": ["json", "csv", "markdown"]
+  },
+  "instructions_to_main_agent": [
+    "1. THEME SETUP: Implement the dark/light theme toggle immediately using next-themes or a simple context. Default to DARK.",
+    "2. LAYOUT: Create a DashboardLayout component with the Sidebar (Left) and Main Content (Right).",
+    "3. FONTS: Import Outfit, Inter, and JetBrains Mono in index.css.",
+    "4. COMPONENTS: Use existing shadcn components but STYLE them using the 'custom_instructions' above. Do not accept default shadcn styling if it conflicts with the 'Stripe/Apple' aesthetic.",
+    "5. DATA: Create a 'seed_data.js' file with at least 50 high-quality example prompts across categories like 'Coding', 'Writing', 'AI Art', 'Business'.",
+    "6. DETAILS: The 'Prompt Editor' should be a Sheet (Slide-over) component, not a modal, to allow viewing the list while editing contextually.",
+    "7. SEARCH: Implement a robust client-side fuzzy search (fuse.js or similar) for the prompts.",
+    "8. KEYBOARD: Add a global keyboard listener for the shortcuts.",
+    "9. NO AUTH: Do not build login/signup pages. The app opens directly to the dashboard.",
+    "10. TESTING: Add data-testid to all interactive elements."
+  ],
+  "universal_guidelines": [
+    "You tend to converge toward generic, 'on distribution' outputs. In frontend design, this creates what users call the 'AI slop' aesthetic. Avoid this: make creative, distinctive frontends that surprise and delight.",
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy",
+    "Use glass-morphism effects with backdrop filters (12-24px blur)",
+    "You MUST NOT apply universal transition. Eg: transition: all. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms",
+    "You MUST NOT center align the app container, ie do not add .App { text-align: center; } in the css file. This disrupts the human natural reading flow of text",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style",
+    "NEVER: use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯📚🎭🎬🎪🎉🎊🎁🎀🎂🍰🎈🎨🎰💰💵💳🏦💎🪙💸🤑📊📈📉💹🔢🏆🥇 etc for icons.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations. Static = dead.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.",
+    "Main agent relies on these image URLs. Missing categories (especially sponsor logos) = main agent will use placeholder text which is FORBIDDEN"
+  ]
+}
