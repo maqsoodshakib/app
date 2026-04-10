@@ -138,8 +138,10 @@ async def delete_category(cat_id: str):
 
 @api_router.patch("/categories/reorder")
 async def reorder_categories(data: ReorderRequest):
-    for item in data.items:
-        await db.categories.update_one({"id": item.id}, {"$set": {"sort_order": item.sort_order}})
+    from pymongo import UpdateOne
+    operations = [UpdateOne({"id": item.id}, {"$set": {"sort_order": item.sort_order}}) for item in data.items]
+    if operations:
+        await db.categories.bulk_write(operations)
     return {"ok": True}
 
 # ─── Tags ───
@@ -147,9 +149,12 @@ async def reorder_categories(data: ReorderRequest):
 @api_router.get("/tags")
 async def list_tags():
     tags = await db.tags.find({}, {"_id": 0}).to_list(1000)
+    # Batch count via aggregation instead of N+1 queries
+    pipeline = [{"$group": {"_id": "$tag_id", "count": {"$sum": 1}}}]
+    counts_cursor = db.prompt_tags.aggregate(pipeline)
+    counts = {doc["_id"]: doc["count"] async for doc in counts_cursor}
     for tag in tags:
-        count = await db.prompt_tags.count_documents({"tag_id": tag["id"]})
-        tag["usage_count"] = count
+        tag["usage_count"] = counts.get(tag["id"], 0)
     return tags
 
 @api_router.post("/tags")
@@ -221,9 +226,29 @@ async def list_prompts(
     prompts = await db.prompts.find(query, {"_id": 0}).sort(sort_field, sort_dir).skip(skip).limit(limit).to_list(limit)
     total = await db.prompts.count_documents(query)
 
+    # Batch enrich: load all related data in bulk instead of per-prompt
+    prompt_ids = [p["id"] for p in prompts]
+    all_pt = await db.prompt_tags.find({"prompt_id": {"$in": prompt_ids}}, {"_id": 0}).to_list(10000)
+    all_tag_ids = list({pt["tag_id"] for pt in all_pt})
+    all_tags = await db.tags.find({"id": {"$in": all_tag_ids}}, {"_id": 0}).to_list(1000) if all_tag_ids else []
+    tag_lookup = {t["id"]: t for t in all_tags}
+
+    cat_ids = list({p["category_id"] for p in prompts if p.get("category_id")})
+    all_cats = await db.categories.find({"id": {"$in": cat_ids}}, {"_id": 0}).to_list(100) if cat_ids else []
+    cat_lookup = {c["id"]: c for c in all_cats}
+
+    # Build per-prompt tag mapping
+    pt_map = {}
+    for pt in all_pt:
+        pt_map.setdefault(pt["prompt_id"], []).append(pt["tag_id"])
+
     enriched = []
     for p in prompts:
-        enriched.append(await enrich_prompt(p))
+        p_tag_ids = pt_map.get(p["id"], [])
+        p["tags"] = [tag_lookup[tid] for tid in p_tag_ids if tid in tag_lookup]
+        p["tag_ids"] = p_tag_ids
+        p["category"] = cat_lookup.get(p.get("category_id")) if p.get("category_id") else None
+        enriched.append(p)
 
     return {"prompts": enriched, "total": total}
 
