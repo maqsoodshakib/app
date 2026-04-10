@@ -51,6 +51,12 @@ export const importData = (file) => {
   return api.post('/import', formData, { headers: { 'Content-Type': 'multipart/form-data' } }).then(r => r.data);
 };
 
+// ─── Bulk Operations ───
+export const bulkDeletePrompts = (ids) => api.post('/prompts/bulk/delete', { ids }).then(r => r.data);
+export const bulkMovePrompts = (ids, category_id) => api.post('/prompts/bulk/move', { ids, category_id }).then(r => r.data);
+export const bulkTagPrompts = (ids, tag_ids) => api.post('/prompts/bulk/tag', { ids, tag_ids }).then(r => r.data);
+export const bulkFavoritePrompts = (ids) => api.post('/prompts/bulk/favorite', { ids }).then(r => r.data);
+
 // ─── Stats ───
 export const fetchStats = () => api.get('/stats').then(r => r.data);
 

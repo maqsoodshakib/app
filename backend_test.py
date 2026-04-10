@@ -242,6 +242,77 @@ class PromptStoreAPITester:
         tag_id = self.created_resources['tags'].pop()  # Remove from list
         return self.run_test("Delete Tag", "DELETE", f"tags/{tag_id}", 200)
 
+    def test_bulk_operations(self):
+        """Test bulk operations on prompts"""
+        # Create multiple prompts for bulk testing
+        prompt_ids = []
+        for i in range(3):
+            prompt_data = {
+                "title": f"Bulk Test Prompt {i+1} {datetime.now().strftime('%H%M%S')}",
+                "content": f"This is bulk test prompt {i+1} content.",
+                "notes": f"Bulk test notes {i+1}",
+                "is_favorite": False,
+                "tag_ids": []
+            }
+            success, response = self.run_test(f"Create Bulk Test Prompt {i+1}", "POST", "prompts", 200, prompt_data)
+            if success and response.get('id'):
+                prompt_ids.append(response['id'])
+                self.created_resources['prompts'].append(response['id'])
+
+        if len(prompt_ids) < 2:
+            self.log_test("Bulk Operations", False, "Not enough prompts created for bulk testing")
+            return False, {}
+
+        # Test bulk favorite
+        bulk_favorite_data = {"ids": prompt_ids[:2]}
+        success, _ = self.run_test("Bulk Favorite Prompts", "POST", "prompts/bulk/favorite", 200, bulk_favorite_data)
+        
+        # Test bulk tag (if we have tags)
+        if self.created_resources['tags']:
+            bulk_tag_data = {"ids": prompt_ids[:2], "tag_ids": [self.created_resources['tags'][0]]}
+            self.run_test("Bulk Tag Prompts", "POST", "prompts/bulk/tag", 200, bulk_tag_data)
+
+        # Test bulk move (if we have categories)
+        if self.created_resources['categories']:
+            bulk_move_data = {"ids": prompt_ids[:2], "category_id": self.created_resources['categories'][0]}
+            self.run_test("Bulk Move Prompts", "POST", "prompts/bulk/move", 200, bulk_move_data)
+
+        # Test bulk delete (use the last prompt)
+        bulk_delete_data = {"ids": [prompt_ids[-1]]}
+        success, _ = self.run_test("Bulk Delete Prompts", "POST", "prompts/bulk/delete", 200, bulk_delete_data)
+        if success:
+            # Remove from our tracking since it's deleted
+            self.created_resources['prompts'].remove(prompt_ids[-1])
+
+        return True, {}
+
+    def test_category_reorder(self):
+        """Test category reordering"""
+        if len(self.created_resources['categories']) < 2:
+            # Create another category for reorder testing
+            category_data = {
+                "name": f"Reorder Test Category {datetime.now().strftime('%H%M%S')}",
+                "color": "#9933FF",
+                "icon": "folder-open",
+                "sort_order": 1000
+            }
+            success, response = self.run_test("Create Second Category for Reorder", "POST", "categories", 200, category_data)
+            if success and response.get('id'):
+                self.created_resources['categories'].append(response['id'])
+
+        if len(self.created_resources['categories']) >= 2:
+            # Test reordering categories
+            reorder_data = {
+                "items": [
+                    {"id": self.created_resources['categories'][0], "sort_order": 1},
+                    {"id": self.created_resources['categories'][1], "sort_order": 0}
+                ]
+            }
+            return self.run_test("Reorder Categories", "PATCH", "categories/reorder", 200, reorder_data)
+        else:
+            self.log_test("Reorder Categories", False, "Not enough categories for reorder testing")
+            return False, {}
+
     def cleanup_remaining_resources(self):
         """Clean up any remaining test resources"""
         print("\n🧹 Cleaning up remaining test resources...")
@@ -302,6 +373,10 @@ class PromptStoreAPITester:
         self.test_export_json()
         self.test_export_csv()
         self.test_export_markdown()
+
+        # Test new bulk operations and category reordering
+        self.test_bulk_operations()
+        self.test_category_reorder()
 
         # Delete operations (test these last)
         self.test_delete_prompt()

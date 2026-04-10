@@ -7,6 +7,7 @@ import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import PromptList from '@/components/prompts/PromptList';
 import PromptEditor from '@/components/prompts/PromptEditor';
+import BulkActions from '@/components/prompts/BulkActions';
 import CommandSearch from '@/components/search/CommandSearch';
 import CategoryModal from '@/components/categories/CategoryModal';
 import TagManager from '@/components/tags/TagManager';
@@ -39,6 +40,10 @@ function Dashboard() {
   const [editingCategory, setEditingCategory] = useState(null);
   const [tagManagerOpen, setTagManagerOpen] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
+
+  // Bulk selection
+  const [selectedIds, setSelectedIds] = useState([]);
+  const selectionMode = selectedIds.length > 0;
 
   // Persist view/sort prefs
   useEffect(() => { localStorage.setItem('ps-view', viewMode); }, [viewMode]);
@@ -211,6 +216,43 @@ function Dashboard() {
     setActiveCategory(null);
   };
 
+  // ─── Bulk Selection ───
+
+  const handleToggleSelect = useCallback((promptId) => {
+    setSelectedIds(prev =>
+      prev.includes(promptId)
+        ? prev.filter(id => id !== promptId)
+        : [...prev, promptId]
+    );
+  }, []);
+
+  const handleSelectAll = useCallback(() => {
+    if (selectedIds.length === prompts.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(prompts.map(p => p.id));
+    }
+  }, [selectedIds, prompts]);
+
+  const handleBulkComplete = useCallback(() => {
+    setSelectedIds([]);
+    loadPrompts();
+    loadStats();
+    loadTags();
+  }, [loadPrompts, loadStats, loadTags]);
+
+  // ─── Category Reorder ───
+
+  const handleReorderCategories = useCallback(async (items, reorderedList) => {
+    setCategories(reorderedList);
+    try {
+      await api.reorderCategories(items);
+    } catch (err) {
+      console.error('Failed to reorder:', err);
+      loadCategories();
+    }
+  }, [loadCategories]);
+
   // ─── Keyboard Shortcuts ───
 
   useEffect(() => {
@@ -277,6 +319,7 @@ function Dashboard() {
         onManageTags={() => setTagManagerOpen(true)}
         onEditCategory={handleEditCategory}
         onDeleteCategory={handleDeleteCategory}
+        onReorderCategories={handleReorderCategories}
         collapsed={sidebarCollapsed}
         setCollapsed={setSidebarCollapsed}
       />
@@ -302,8 +345,22 @@ function Dashboard() {
                 </h2>
                 <p className="text-sm text-muted-foreground mt-1">
                   {prompts.length} {prompts.length === 1 ? 'prompt' : 'prompts'}
+                  {selectionMode && (
+                    <span className="ml-2 text-[var(--color-accent)]">
+                      ({selectedIds.length} selected)
+                    </span>
+                  )}
                 </p>
               </div>
+              {prompts.length > 0 && (
+                <button
+                  data-testid="select-all-btn"
+                  onClick={handleSelectAll}
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                >
+                  {selectedIds.length === prompts.length ? 'Deselect All' : 'Select All'}
+                </button>
+              )}
             </div>
 
             <PromptList
@@ -316,6 +373,9 @@ function Dashboard() {
               onDuplicate={handleDuplicate}
               onDelete={handleDeletePrompt}
               onNewPrompt={handleNewPrompt}
+              selectedIds={selectedIds}
+              onToggleSelect={handleToggleSelect}
+              selectionMode={selectionMode}
             />
           </div>
         </main>
@@ -376,6 +436,15 @@ function Dashboard() {
 
       {/* Toast Container */}
       <ToastContainer />
+
+      {/* Bulk Actions */}
+      <BulkActions
+        selectedIds={selectedIds}
+        categories={categories}
+        tags={tags}
+        onClear={() => setSelectedIds([])}
+        onComplete={handleBulkComplete}
+      />
     </div>
   );
 }

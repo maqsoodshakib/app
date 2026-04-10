@@ -715,6 +715,52 @@ async def seed_data():
 
     return {"ok": True, "message": f"Seeded {len(prompts_data)} prompts, {len(categories)} categories, {len(tags_data)} tags"}
 
+# ─── Bulk Operations ───
+
+class BulkIds(BaseModel):
+    ids: List[str]
+
+class BulkMove(BaseModel):
+    ids: List[str]
+    category_id: Optional[str] = None
+
+class BulkTag(BaseModel):
+    ids: List[str]
+    tag_ids: List[str]
+
+@api_router.post("/prompts/bulk/delete")
+async def bulk_delete_prompts(data: BulkIds):
+    await db.prompts.delete_many({"id": {"$in": data.ids}})
+    await db.prompt_tags.delete_many({"prompt_id": {"$in": data.ids}})
+    await db.prompt_history.delete_many({"prompt_id": {"$in": data.ids}})
+    await db.prompt_variations.delete_many({"prompt_id": {"$in": data.ids}})
+    return {"ok": True, "deleted": len(data.ids)}
+
+@api_router.post("/prompts/bulk/move")
+async def bulk_move_prompts(data: BulkMove):
+    from pymongo import UpdateOne
+    ops = [UpdateOne({"id": pid}, {"$set": {"category_id": data.category_id, "updated_at": now_iso()}}) for pid in data.ids]
+    if ops:
+        await db.prompts.bulk_write(ops)
+    return {"ok": True, "moved": len(data.ids)}
+
+@api_router.post("/prompts/bulk/tag")
+async def bulk_tag_prompts(data: BulkTag):
+    for pid in data.ids:
+        for tid in data.tag_ids:
+            existing = await db.prompt_tags.find_one({"prompt_id": pid, "tag_id": tid})
+            if not existing:
+                await db.prompt_tags.insert_one({"prompt_id": pid, "tag_id": tid})
+    return {"ok": True, "tagged": len(data.ids)}
+
+@api_router.post("/prompts/bulk/favorite")
+async def bulk_favorite_prompts(data: BulkIds):
+    from pymongo import UpdateOne
+    ops = [UpdateOne({"id": pid}, {"$set": {"is_favorite": True, "updated_at": now_iso()}}) for pid in data.ids]
+    if ops:
+        await db.prompts.bulk_write(ops)
+    return {"ok": True, "favorited": len(data.ids)}
+
 # ─── Stats ───
 
 @api_router.get("/stats")

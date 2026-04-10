@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, Star, Trash2, Copy, Check, Save, ExternalLink, ChevronDown, ChevronRight,
-  Clock, RotateCcw, Plus, Hash
+  Clock, RotateCcw, Plus, Hash, GitCompare
 } from 'lucide-react';
 import { useToast } from '@/contexts/ToastContext';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +10,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import DiffViewer from './DiffViewer';
 import * as api from '@/lib/api';
 
 export default function PromptEditor({
@@ -28,6 +29,8 @@ export default function PromptEditor({
   const [variations, setVariations] = useState([]);
   const [newVarName, setNewVarName] = useState('');
   const [newVarContent, setNewVarContent] = useState('');
+  const [diffOpen, setDiffOpen] = useState(false);
+  const [diffVersions, setDiffVersions] = useState({ old: null, new: null });
 
   const isNew = !prompt?.id;
 
@@ -51,6 +54,7 @@ export default function PromptEditor({
     setShowVariations(false);
     setHistory([]);
     setVariations([]);
+    setDiffOpen(false);
   }, [prompt]);
 
   const loadHistory = async () => {
@@ -452,13 +456,28 @@ export default function PromptEditor({
                                 </div>
                                 <p className="text-xs text-muted-foreground truncate">{h.title}</p>
                               </div>
-                              <button
-                                data-testid={`restore-version-${h.id}`}
-                                onClick={() => handleRestore(h.id)}
-                                className="p-1.5 rounded-md hover:bg-muted opacity-0 group-hover:opacity-100 transition-opacity"
-                              >
-                                <RotateCcw className="w-3.5 h-3.5 text-muted-foreground" />
-                              </button>
+                              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                {i < history.length - 1 && (
+                                  <button
+                                    data-testid={`diff-version-${h.id}`}
+                                    onClick={() => {
+                                      setDiffVersions({ old: history[i + 1], new: h });
+                                      setDiffOpen(true);
+                                    }}
+                                    className="p-1.5 rounded-md hover:bg-muted"
+                                    title="Compare with previous"
+                                  >
+                                    <GitCompare className="w-3.5 h-3.5 text-muted-foreground" />
+                                  </button>
+                                )}
+                                <button
+                                  data-testid={`restore-version-${h.id}`}
+                                  onClick={() => handleRestore(h.id)}
+                                  className="p-1.5 rounded-md hover:bg-muted"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5 text-muted-foreground" />
+                                </button>
+                              </div>
                             </div>
                           ))}
                           {history.length === 0 && (
@@ -496,6 +515,14 @@ export default function PromptEditor({
               </button>
             </div>
           </motion.div>
+
+          {/* Diff Viewer */}
+          <DiffViewer
+            open={diffOpen}
+            onOpenChange={setDiffOpen}
+            oldVersion={diffVersions.old}
+            newVersion={diffVersions.new}
+          />
         </>
       )}
     </AnimatePresence>

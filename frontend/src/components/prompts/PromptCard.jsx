@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, memo } from 'react';
 import { motion } from 'framer-motion';
-import { Star, Copy, Check, MoreHorizontal, Trash2, Copy as CopyIcon, ExternalLink, Hash } from 'lucide-react';
+import { Star, Copy, Check, MoreHorizontal, Trash2, Copy as CopyIcon, Hash, CheckSquare, Square } from 'lucide-react';
 import { useToast } from '@/contexts/ToastContext';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu';
 
-export default function PromptCard({ prompt, onClick, onToggleFavorite, onCopy, onDuplicate, onDelete, viewMode }) {
+const PromptCard = memo(function PromptCard({ prompt, onClick, onToggleFavorite, onDuplicate, onDelete, viewMode, selectionMode, isSelected, onToggleSelect }) {
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
 
@@ -27,17 +27,41 @@ export default function PromptCard({ prompt, onClick, onToggleFavorite, onCopy, 
     onToggleFavorite(prompt.id);
   };
 
+  const handleSelect = (e) => {
+    e.stopPropagation();
+    onToggleSelect?.(prompt.id);
+  };
+
+  const handleClick = () => {
+    if (selectionMode) {
+      onToggleSelect?.(prompt.id);
+    } else {
+      onClick(prompt);
+    }
+  };
+
   if (viewMode === 'list') {
     return (
-      <motion.div
+      <div
         data-testid={`prompt-card-${prompt.id}`}
-        layout
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -12 }}
-        onClick={() => onClick(prompt)}
-        className="group flex items-center gap-4 px-5 py-3.5 border-b hover:bg-muted/50 cursor-pointer transition-colors"
+        onClick={handleClick}
+        className={`group flex items-center gap-4 px-5 py-3.5 border-b cursor-pointer transition-colors ${
+          isSelected ? 'bg-[var(--color-accent)]/5 border-l-2 border-l-[var(--color-accent)]' : 'hover:bg-muted/50'
+        }`}
       >
+        {/* Checkbox */}
+        <button
+          data-testid={`select-btn-${prompt.id}`}
+          onClick={handleSelect}
+          className="shrink-0"
+        >
+          {isSelected ? (
+            <CheckSquare className="w-4 h-4 text-[var(--color-accent)]" />
+          ) : (
+            <Square className={`w-4 h-4 transition-colors ${selectionMode ? 'text-muted-foreground' : 'text-muted-foreground/30 opacity-0 group-hover:opacity-100'}`} />
+          )}
+        </button>
+
         <button
           data-testid={`favorite-btn-${prompt.id}`}
           onClick={handleFavorite}
@@ -77,7 +101,7 @@ export default function PromptCard({ prompt, onClick, onToggleFavorite, onCopy, 
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-      </motion.div>
+      </div>
     );
   }
 
@@ -89,10 +113,27 @@ export default function PromptCard({ prompt, onClick, onToggleFavorite, onCopy, 
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
-      whileHover={{ y: -4, transition: { type: 'spring', stiffness: 400, damping: 25 } }}
-      onClick={() => onClick(prompt)}
-      className="group relative flex flex-col justify-between rounded-xl border bg-card p-5 shadow-sm hover:shadow-lg hover:border-primary/20 cursor-pointer transition-shadow overflow-hidden min-h-[220px]"
+      whileHover={!selectionMode ? { y: -4, transition: { type: 'spring', stiffness: 400, damping: 25 } } : undefined}
+      onClick={handleClick}
+      className={`group relative flex flex-col justify-between rounded-xl border bg-card p-5 shadow-sm cursor-pointer transition-shadow overflow-hidden min-h-[220px] ${
+        isSelected ? 'ring-2 ring-[var(--color-accent)] border-[var(--color-accent)]/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]' : 'hover:shadow-lg hover:border-primary/20'
+      }`}
     >
+      {/* Selection checkbox - top left */}
+      <button
+        data-testid={`select-btn-${prompt.id}`}
+        onClick={handleSelect}
+        className={`absolute top-3 left-3 z-10 transition-opacity ${
+          isSelected || selectionMode ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+        }`}
+      >
+        {isSelected ? (
+          <CheckSquare className="w-4.5 h-4.5 text-[var(--color-accent)]" />
+        ) : (
+          <Square className="w-4.5 h-4.5 text-muted-foreground/50" />
+        )}
+      </button>
+
       {/* Actions - top right */}
       <div className="absolute top-3 right-3 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
         <button data-testid={`copy-btn-${prompt.id}`} onClick={handleCopy} className="p-1.5 rounded-md bg-background/80 backdrop-blur-sm border hover:bg-muted transition-colors">
@@ -118,14 +159,14 @@ export default function PromptCard({ prompt, onClick, onToggleFavorite, onCopy, 
 
       {/* Content */}
       <div className="space-y-3">
-        <div className="flex items-start gap-2 pr-16">
+        <div className="flex items-start gap-2 pr-16 pl-6">
           <h3 className="text-base font-semibold tracking-tight line-clamp-2 leading-snug" style={{ fontFamily: 'var(--font-heading)' }}>
             {prompt.title}
           </h3>
         </div>
 
         {prompt.category && (
-          <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium" style={{ backgroundColor: `${prompt.category.color}15`, color: prompt.category.color }}>
+          <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium ml-6" style={{ backgroundColor: `${prompt.category.color}15`, color: prompt.category.color }}>
             {prompt.category.name}
           </span>
         )}
@@ -158,4 +199,6 @@ export default function PromptCard({ prompt, onClick, onToggleFavorite, onCopy, 
       </div>
     </motion.div>
   );
-}
+});
+
+export default PromptCard;

@@ -1,23 +1,71 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FileText, Star, Clock, FolderOpen, Hash, Plus, ChevronDown, ChevronRight,
-  Settings, Tag, MoreHorizontal, Trash2, Edit2, Palette, X
+  Settings, Trash2, Edit2, Palette, X, GripVertical
 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger, ContextMenuSeparator
 } from '@/components/ui/context-menu';
+import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
-const ICON_MAP = {
-  'code': <FileText className="w-4 h-4" />,
-  'pen-line': <Edit2 className="w-4 h-4" />,
-  'palette': <Palette className="w-4 h-4" />,
-  'briefcase': <FolderOpen className="w-4 h-4" />,
-  'megaphone': <FileText className="w-4 h-4" />,
-  'graduation-cap': <FileText className="w-4 h-4" />,
-  'folder': <FolderOpen className="w-4 h-4" />,
-};
+const LOGO_URL = '/icon.png';
+
+function SortableCategoryItem({ cat, isActive, onClick, onEdit, onDelete }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: cat.id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 50 : 'auto',
+  };
+
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div
+          ref={setNodeRef}
+          style={style}
+          className={`w-full flex items-center gap-2 px-2 py-2 rounded-lg text-sm transition-colors ${
+            isActive
+              ? 'bg-primary/10 text-foreground font-medium'
+              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+          }`}
+        >
+          <button
+            {...attributes}
+            {...listeners}
+            className="cursor-grab active:cursor-grabbing p-0.5 rounded hover:bg-muted/50 text-muted-foreground/40 hover:text-muted-foreground shrink-0"
+            data-testid={`drag-handle-${cat.id}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <GripVertical className="w-3 h-3" />
+          </button>
+          <button
+            data-testid={`category-item-${cat.id}`}
+            onClick={onClick}
+            className="flex items-center gap-2.5 flex-1 min-w-0"
+          >
+            <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
+            <span className="flex-1 text-left truncate">{cat.name}</span>
+          </button>
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContextMenuItem onClick={() => onEdit(cat)} data-testid={`edit-category-${cat.id}`}>
+          <Edit2 className="w-3.5 h-3.5 mr-2" /> Edit
+        </ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem onClick={() => onDelete(cat.id)} className="text-red-500" data-testid={`delete-category-${cat.id}`}>
+          <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
+  );
+}
 
 export default function Sidebar({
   categories, tags, stats,
@@ -25,11 +73,15 @@ export default function Sidebar({
   activeCategory, setActiveCategory,
   activeTag, setActiveTag,
   onNewPrompt, onManageCategories, onManageTags,
-  onEditCategory, onDeleteCategory,
+  onEditCategory, onDeleteCategory, onReorderCategories,
   collapsed, setCollapsed
 }) {
   const [expandedCats, setExpandedCats] = useState(true);
   const [expandedTags, setExpandedTags] = useState(true);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+  );
 
   const filters = [
     { key: 'all', label: 'All Prompts', icon: <FileText className="w-4 h-4" />, count: stats?.total_prompts || 0 },
@@ -55,6 +107,22 @@ export default function Sidebar({
     setActiveCategory(null);
   };
 
+  const handleDragEnd = (event) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = categories.findIndex(c => c.id === active.id);
+    const newIndex = categories.findIndex(c => c.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const reordered = [...categories];
+    const [moved] = reordered.splice(oldIndex, 1);
+    reordered.splice(newIndex, 0, moved);
+
+    const items = reordered.map((cat, idx) => ({ id: cat.id, sort_order: idx }));
+    onReorderCategories?.(items, reordered);
+  };
+
   if (collapsed) {
     return (
       <motion.aside
@@ -69,7 +137,7 @@ export default function Sidebar({
           onClick={() => setCollapsed(false)}
           className="w-10 h-10 rounded-lg flex items-center justify-center hover:bg-muted transition-colors mb-4"
         >
-          <ChevronRight className="w-4 h-4" />
+          <img src={LOGO_URL} alt="Musalas" className="w-7 h-7 rounded" />
         </button>
         {filters.map(f => (
           <button
@@ -99,11 +167,9 @@ export default function Sidebar({
       {/* Header */}
       <div className="px-5 py-5 flex items-center justify-between border-b">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-[var(--color-accent)] flex items-center justify-center">
-            <FileText className="w-4 h-4 text-white" />
-          </div>
+          <img src={LOGO_URL} alt="Musalas Prompt" className="w-8 h-8 rounded-lg" data-testid="app-logo" />
           <h1 className="text-base font-bold tracking-tight" style={{ fontFamily: 'var(--font-heading)' }}>
-            Prompt Store
+            Musalas Prompt
           </h1>
         </div>
         <button
@@ -134,7 +200,7 @@ export default function Sidebar({
                 key={f.key}
                 data-testid={`sidebar-filter-${f.key}`}
                 onClick={() => handleFilterClick(f.key)}
-                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors group ${
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors group relative ${
                   activeFilter === f.key
                     ? 'bg-primary/10 text-foreground font-medium'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -152,7 +218,7 @@ export default function Sidebar({
             ))}
           </div>
 
-          {/* Categories */}
+          {/* Categories with DnD */}
           <div className="mb-6">
             <button
               data-testid="categories-toggle-btn"
@@ -180,33 +246,24 @@ export default function Sidebar({
                   transition={{ duration: 0.2 }}
                   className="space-y-0.5 mt-1 overflow-hidden"
                 >
-                  {categories.map(cat => (
-                    <ContextMenu key={cat.id}>
-                      <ContextMenuTrigger asChild>
-                        <button
-                          data-testid={`category-item-${cat.id}`}
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleDragEnd}
+                  >
+                    <SortableContext items={categories.map(c => c.id)} strategy={verticalListSortingStrategy}>
+                      {categories.map(cat => (
+                        <SortableCategoryItem
+                          key={cat.id}
+                          cat={cat}
+                          isActive={activeCategory === cat.id}
                           onClick={() => handleCategoryClick(cat.id)}
-                          className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
-                            activeCategory === cat.id
-                              ? 'bg-primary/10 text-foreground font-medium'
-                              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                          }`}
-                        >
-                          <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                          <span className="flex-1 text-left truncate">{cat.name}</span>
-                        </button>
-                      </ContextMenuTrigger>
-                      <ContextMenuContent>
-                        <ContextMenuItem onClick={() => onEditCategory(cat)} data-testid={`edit-category-${cat.id}`}>
-                          <Edit2 className="w-3.5 h-3.5 mr-2" /> Edit
-                        </ContextMenuItem>
-                        <ContextMenuSeparator />
-                        <ContextMenuItem onClick={() => onDeleteCategory(cat.id)} className="text-red-500" data-testid={`delete-category-${cat.id}`}>
-                          <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete
-                        </ContextMenuItem>
-                      </ContextMenuContent>
-                    </ContextMenu>
-                  ))}
+                          onEdit={onEditCategory}
+                          onDelete={onDeleteCategory}
+                        />
+                      ))}
+                    </SortableContext>
+                  </DndContext>
                 </motion.div>
               )}
             </AnimatePresence>
