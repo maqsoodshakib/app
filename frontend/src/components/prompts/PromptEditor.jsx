@@ -473,7 +473,7 @@ export default function PromptEditor({
             </ScrollArea>
 
             {/* Footer */}
-            <div className="px-6 py-4 border-t flex items-center justify-between shrink-0">
+            <div className="px-6 py-4 pb-6 border-t flex items-center justify-between shrink-0">
               <button
                 data-testid="editor-cancel-btn"
                 onClick={onClose}
